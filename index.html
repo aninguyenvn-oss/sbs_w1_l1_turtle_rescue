@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guide the Turtle Home 🐢🌊</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: #87ceeb;
+    min-height: 100vh;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* ── SCENE ─── */
+  #sky-layer {
+    position: fixed; inset: 0;
+    background: linear-gradient(180deg, #5ab8f5 0%, #87ceeb 52%, #f4d9b0 52%, #e8c98a 100%);
+    z-index: 0;
+  }
+  .sun {
+    position: absolute; top: 18px; right: 150px;
+    width: 62px; height: 62px;
+    background: radial-gradient(circle, #ffe96a 40%, #ffcc00 70%, transparent 100%);
+    border-radius: 50%; box-shadow: 0 0 30px 10px #ffe96a88;
+    animation: sunPulse 3s ease-in-out infinite;
+  }
+  @keyframes sunPulse { 0%,100%{box-shadow:0 0 30px 10px #ffe96a88} 50%{box-shadow:0 0 50px 20px #ffe96a66} }
+  .cloud { position:absolute; background:white; border-radius:50px; opacity:0.9; animation:driftCloud linear infinite; }
+  .cloud::before,.cloud::after { content:''; position:absolute; background:white; border-radius:50%; }
+  .c1{width:90px;height:30px;top:28px;left:18%;animation-duration:60s;animation-delay:-10s}
+  .c1::before{width:50px;height:45px;top:-20px;left:15px}.c1::after{width:40px;height:35px;top:-12px;left:40px}
+  .c2{width:70px;height:22px;top:52px;left:42%;animation-duration:80s;animation-delay:-30s}
+  .c2::before{width:40px;height:35px;top:-15px;left:10px}.c2::after{width:30px;height:28px;top:-10px;left:33px}
+  .c3{width:60px;height:20px;top:18px;left:65%;animation-duration:70s;animation-delay:-50s}
+  .c3::before{width:35px;height:30px;top:-13px;left:8px}.c3::after{width:28px;height:24px;top:-8px;left:27px}
+  @keyframes driftCloud{from{transform:translateX(-200px)}to{transform:translateX(110vw)}}
+
+  #hotel {
+    position: fixed; left:0; bottom:100px;
+    width:115px; height:230px; background:#9a8878;
+    border-radius:6px 6px 0 0; z-index:2;
+    display:flex; flex-direction:column; align-items:center; filter:brightness(0.75);
+  }
+  #hotel .hotel-roof{width:130px;height:22px;background:#7a6858;border-radius:6px 6px 0 0;margin-top:-8px}
+  #hotel .hotel-sign{font-family:'Fredoka One';font-size:11px;color:#ffe080;margin-top:8px;letter-spacing:1px}
+  #hotel .windows{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:8px 10px;margin-top:4px}
+  #hotel .win{width:18px;height:22px;background:#ffe080;border-radius:3px 3px 0 0;box-shadow:0 0 6px #ffe08088;animation:winBlink 4s ease-in-out infinite}
+  #hotel .win:nth-child(even){animation-delay:-2s}
+  @keyframes winBlink{0%,100%{opacity:1}50%{opacity:0.6}}
+  #hotel .hotel-door{width:26px;height:34px;background:#5a4838;border-radius:3px 3px 0 0;margin-top:auto}
+
+  #ocean {
+    position:fixed; right:0; top:0; bottom:0; width:115px;
+    background:linear-gradient(180deg,#3ecfc6 0%,#4ecdc4 40%,#2eb8b0 100%);
+    z-index:2; overflow:hidden;
+  }
+  .wave-svg{position:absolute;left:-2px;top:0;bottom:0}
+  .sparkle{position:absolute;width:6px;height:6px;background:white;border-radius:50%;animation:sparklePop 2s ease-in-out infinite;opacity:0.8}
+  .sp1{top:15%;left:30%;animation-delay:0s}.sp2{top:35%;left:60%;animation-delay:.5s}
+  .sp3{top:55%;left:25%;animation-delay:1s}.sp4{top:70%;left:50%;animation-delay:1.5s}.sp5{top:85%;left:70%;animation-delay:.3s}
+  @keyframes sparklePop{0%,100%{transform:scale(1);opacity:.8}50%{transform:scale(1.6);opacity:1}}
+
+  #lbl-danger{position:fixed;left:120px;bottom:62px;font-family:'Fredoka One';font-size:14px;color:#8b3a3a;background:#fff9;border-radius:8px;padding:4px 8px;z-index:10;margin:5px;box-shadow:0 2px 6px #0001}
+  #lbl-safe  {position:fixed;right:120px;bottom:62px;font-family:'Fredoka One';font-size:14px;color:#1a6a5a;background:#fff9;border-radius:8px;padding:4px 8px;z-index:10;margin:5px;box-shadow:0 2px 6px #0001}
+
+  /* ── MAIN LAYOUT ─── */
+  #main {
+    position:relative; z-index:5;
+    display:flex; flex-direction:column;
+    height:100vh; padding:5px 120px 68px 120px; gap:4px;
+  }
+
+  #title-bar {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:4px 5px; flex-shrink:0;
+  }
+  #title {
+    font-family:'Fredoka One'; font-size:29px; color:#fff;
+    text-shadow:2px 3px 0 #3a7ab8, 0 0 20px #87ceebaa;
+    letter-spacing:1px; margin:5px;
+  }
+  #title-right{display:flex;align-items:center;gap:6px}
+
+  /* Settings gear button */
+  #btn-settings {
+    font-size:22px; background:rgba(255,255,255,0.9);
+    border:3px solid #4ecdc4; border-radius:50%;
+    width:44px; height:44px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 3px 0 #0002; transition:transform .2s; margin:5px; flex-shrink:0;
+  }
+  #btn-settings:hover{transform:rotate(40deg) scale(1.1)}
+  #btn-settings:active{transform:translateY(2px)}
+
+  /* Timer */
+  #timer-box {
+    background:rgba(255,255,255,0.92); border:3px solid #4ecdc4;
+    border-radius:18px; padding:5px 10px;
+    display:flex; align-items:center; gap:5px;
+    box-shadow:0 4px 12px #0002; margin:5px;
+  }
+  #timer-display{font-family:'Fredoka One';font-size:33px;color:#e8734a;min-width:56px;text-align:center;line-height:1;margin:0 4px}
+  #timer-display.warning{color:#cc2222;animation:timerPulse .5s ease-in-out infinite}
+  @keyframes timerPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+  .timer-btn{font-family:'Fredoka One';font-size:13px;padding:5px 9px;border:none;border-radius:10px;cursor:pointer;transition:transform .1s,box-shadow .1s;box-shadow:0 3px 0 #0002;margin:0 3px;flex-shrink:0}
+  .timer-btn:active{transform:translateY(2px);box-shadow:none}
+  #btn-start{background:#3a8a5a;color:white}
+  #btn-reset-timer{background:#c8a020;color:white}
+
+  /* Speak flash */
+  #speak-flash{display:none;position:fixed;inset:0;z-index:200;align-items:center;justify-content:center;pointer-events:none}
+  #speak-flash.show{display:flex}
+  #speak-flash-inner{font-family:'Fredoka One';font-size:56px;color:white;background:#e8734aee;border-radius:24px;padding:20px 48px;border:5px solid #fff;animation:flashAnim .4s ease-in-out infinite alternate}
+  @keyframes flashAnim{from{opacity:1;transform:scale(1)}to{opacity:.7;transform:scale(1.04)}}
+
+  /* ── TRACKS ─── */
+  #tracks-area{flex:1;display:flex;flex-direction:column;justify-content:space-evenly;padding:4px 0;gap:4px;min-height:0}
+
+  .track-row {
+    display:flex; align-items:center;
+    background:rgba(255,255,255,0.55); border-radius:20px;
+    padding:5px 10px; gap:5px; margin:3px 0;
+    box-shadow:0 4px 14px #0001,inset 0 1px 0 #fff8;
+    backdrop-filter:blur(4px);
+    position:relative; transition:box-shadow .3s; flex-shrink:0;
+  }
+  .track-row.winner{animation:winnerGlow .6s ease-in-out infinite alternate}
+  .track-row.finished-2nd{box-shadow:0 0 16px 5px silver,0 4px 14px #0001}
+  .track-row.finished-3rd{box-shadow:0 0 16px 5px #cd7f32,0 4px 14px #0001}
+  .track-row.finished-other{opacity:.75}
+  @keyframes winnerGlow{from{box-shadow:0 0 20px 4px var(--team-color),0 4px 14px #0001}to{box-shadow:0 0 40px 12px var(--team-color),0 4px 14px #0001}}
+
+  .finish-badge{font-family:'Fredoka One';font-size:19px;padding:2px 7px;border-radius:10px;background:rgba(255,255,255,0.85);margin:0 3px;flex-shrink:0;display:none}
+
+  .team-label{font-family:'Fredoka One';font-size:15px;min-width:78px;text-align:right;padding-right:5px;margin:5px 5px 5px 0;filter:drop-shadow(1px 1px 0 #fff8);flex-shrink:0}
+
+  .arrow-btn{width:36px;height:36px;border:none;border-radius:50%;font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .1s,box-shadow .1s;box-shadow:0 3px 0 #0003;flex-shrink:0;font-weight:bold;margin:5px}
+  .arrow-btn:active{transform:translateY(2px) scale(.95);box-shadow:none}
+  .arrow-btn:disabled{opacity:.35;cursor:not-allowed}
+  .btn-back{background:#f0e0c8;color:#7a5030}
+  .btn-fwd {background:#ffd700;color:#6a3800;font-size:20px}
+
+  .track-line-wrap{flex:1;position:relative;height:64px;display:flex;align-items:center}
+  .track-bg-line{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);height:6px;background:repeating-linear-gradient(90deg,#ccc 0,#ccc 8px,transparent 8px,transparent 16px);border-radius:4px}
+  .dots-row{position:absolute;left:0;right:0;display:flex;justify-content:space-between;align-items:center;top:50%;transform:translateY(-50%);padding:0 6px}
+  .pos-dot{width:18px;height:18px;border-radius:50%;border:3px solid;background:transparent;transition:background .3s;position:relative;z-index:1}
+
+  /* Kawaii SVG turtle */
+  .turtle-wrap{position:absolute;top:50%;transform:translateY(-50%);transition:left .45s cubic-bezier(.34,1.56,.64,1);z-index:3;line-height:1}
+  .turtle-svg-cute{width:54px;height:54px;display:block;filter:drop-shadow(2px 3px 4px #0003);overflow:visible}
+  .turtle-wrap.hop{animation:turtleHop .45s cubic-bezier(.34,1.56,.64,1)}
+  @keyframes turtleHop{0%{transform:translateY(-50%) scale(1)}35%{transform:translateY(calc(-50% - 14px)) scale(1.2)}100%{transform:translateY(-50%) scale(1)}}
+  .turtle-wrap.win-spin{animation:turtleWin .8s ease-in-out 2}
+  @keyframes turtleWin{0%{transform:translateY(-50%) scale(1) rotate(0deg)}25%{transform:translateY(calc(-50% - 18px)) scale(1.35) rotate(90deg)}50%{transform:translateY(-50%) scale(1) rotate(180deg)}75%{transform:translateY(calc(-50% - 18px)) scale(1.35) rotate(270deg)}100%{transform:translateY(-50%) scale(1) rotate(360deg)}}
+
+  .sparkle-burst{position:absolute;top:50%;left:50%;pointer-events:none;z-index:20}
+  .sparkle-burst span{position:absolute;width:8px;height:8px;border-radius:50%;animation:burstPop .5s ease-out forwards}
+  @keyframes burstPop{from{transform:translate(-50%,-50%) scale(0);opacity:1}to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.5);opacity:0}}
+
+
+  .steps-display{font-family:'Fredoka One';font-size:14px;color:#444;min-width:58px;text-align:center;margin:5px;flex-shrink:0}
+
+  /* ── WIN BANNER ─── */
+  #win-banner{display:none;position:fixed;inset:0;z-index:100;align-items:flex-start;justify-content:center;padding-top:20px;pointer-events:none}
+  #win-banner.show{display:flex}
+  #win-banner-inner{text-align:center;border-radius:28px;border:6px solid gold;padding:18px 40px;box-shadow:0 8px 40px #0004;animation:bannerPop .5s cubic-bezier(.34,1.56,.64,1);pointer-events:all;cursor:pointer}
+  @keyframes bannerPop{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
+  #win-banner-inner h1{font-family:'Fredoka One';font-size:40px;color:white;text-shadow:2px 3px 0 #0004}
+  #win-banner-inner p {font-family:'Fredoka One';font-size:16px;color:#fff9;margin-top:4px}
+
+  .confetti-piece{position:fixed;width:10px;height:10px;border-radius:2px;animation:confettiFall linear forwards;pointer-events:none;z-index:150}
+  @keyframes confettiFall{0%{transform:translateY(-20px) rotate(0deg);opacity:1}100%{transform:translateY(110vh) rotate(720deg);opacity:0}}
+
+  /* ── SENTENCE BAR ─── */
+  #sentence-bar{
+    position:fixed; bottom:0; left:0; right:0;
+    background:rgba(255,255,255,.96);
+    border-top:3px solid #87ceeb;
+    display:flex; align-items:center; justify-content:center;
+    gap:28px; padding:8px 200px 8px 16px;
+    z-index:10; font-family:'Nunito'; font-size:15px; font-weight:800;
+    min-height:44px;
+  }
+  .sentence-item{display:flex;align-items:center;gap:7px;white-space:nowrap}
+  .sentence-dot{width:15px;height:15px;border-radius:50%;flex-shrink:0}
+  .sd-green{background:#3aaa60}.sd-blue{background:#3a9bbf}.sd-yellow{background:#c8a020}
+
+  #btn-reset-game{
+    position:fixed; bottom:6px; right:10px;
+    font-family:'Fredoka One'; font-size:15px;
+    background:#e84a4a; color:white; border:none; border-radius:12px;
+    padding:8px 16px; cursor:pointer;
+    box-shadow:0 3px 0 #991a1a; z-index:20; transition:transform .1s;
+  }
+  #btn-reset-game:active{transform:translateY(2px);box-shadow:none}
+
+  /* ── SETTINGS PANEL ─── */
+  #settings-overlay{display:none;position:fixed;inset:0;z-index:400;background:#0006;align-items:center;justify-content:center}
+  #settings-overlay.show{display:flex}
+  #settings-panel{background:white;border-radius:24px;padding:28px 34px;width:440px;max-width:95vw;box-shadow:0 12px 48px #0005;animation:bannerPop .3s cubic-bezier(.34,1.56,.64,1);position:relative}
+  #settings-panel h2{font-family:'Fredoka One';font-size:25px;color:#3a7ab8;margin-bottom:18px;text-align:center}
+  .setting-group{margin-bottom:14px}
+  .setting-group label{font-family:'Fredoka One';font-size:15px;color:#555;display:block;margin-bottom:6px}
+  .setting-stepper{display:inline-flex;align-items:center;gap:10px;background:#f4f4f4;border-radius:14px;padding:5px 14px}
+  .step-btn{width:32px;height:32px;border:none;border-radius:50%;font-size:20px;font-weight:bold;cursor:pointer;display:flex;align-items:center;justify-content:center;background:#4ecdc4;color:white;transition:transform .1s;flex-shrink:0}
+  .step-btn:active{transform:scale(.9)}
+  .step-val{font-family:'Fredoka One';font-size:22px;color:#333;min-width:34px;text-align:center}
+  .setting-note{font-size:11px;color:#aaa;margin-top:3px;display:block}
+  .setting-divider{border:none;border-top:2px dashed #eee;margin:13px 0}
+  #settings-apply{font-family:'Fredoka One';font-size:17px;background:#3a8a5a;color:white;border:none;border-radius:14px;padding:10px 0;cursor:pointer;display:block;width:100%;margin-top:8px;box-shadow:0 3px 0 #1a5a2a;transition:transform .1s}
+  #settings-apply:active{transform:translateY(2px);box-shadow:none}
+  #settings-close{position:absolute;top:14px;right:16px;font-size:22px;background:none;border:none;cursor:pointer;color:#bbb;line-height:1}
+  #settings-close:hover{color:#888}
+
+  /* ── CONFIRM ─── */
+  #confirm-dialog{display:none;position:fixed;inset:0;z-index:500;align-items:center;justify-content:center;background:#0006}
+  #confirm-dialog.show{display:flex}
+  #confirm-inner{background:white;border-radius:20px;padding:28px 36px;text-align:center;box-shadow:0 8px 40px #0004}
+  #confirm-inner h2{font-family:'Fredoka One';font-size:22px;color:#333;margin-bottom:16px}
+  .confirm-btns{display:flex;gap:14px;justify-content:center}
+  .confirm-btns button{font-family:'Fredoka One';font-size:17px;padding:9px 24px;border:none;border-radius:12px;cursor:pointer;box-shadow:0 3px 0 #0003}
+  #confirm-yes{background:#e84a4a;color:white}
+  #confirm-no {background:#eee;color:#333}
+</style>
+</head>
+<body>
+
+<!-- Scene -->
+<div id="sky-layer">
+  <div class="sun"></div>
+  <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+</div>
+<div id="hotel">
+  <div class="hotel-roof"></div>
+  <div class="hotel-sign">HOTEL</div>
+  <div class="windows">
+    <div class="win"></div><div class="win"></div><div class="win"></div>
+    <div class="win"></div><div class="win"></div><div class="win"></div>
+    <div class="win"></div><div class="win"></div><div class="win"></div>
+  </div>
+  <div class="hotel-door"></div>
+</div>
+<div id="ocean">
+  <svg class="wave-svg" viewBox="0 0 30 800" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" style="width:30px;height:100%">
+    <path d="M30,0 Q15,40 30,80 Q15,120 30,160 Q15,200 30,240 Q15,280 30,320 Q15,360 30,400 Q15,440 30,480 Q15,520 30,560 Q15,600 30,640 Q15,680 30,720 Q15,760 30,800" stroke="rgba(255,255,255,0.4)" stroke-width="3" fill="none"/>
+  </svg>
+  <div class="sparkle sp1"></div><div class="sparkle sp2"></div>
+  <div class="sparkle sp3"></div><div class="sparkle sp4"></div><div class="sparkle sp5"></div>
+</div>
+<div id="lbl-danger">🏨 DANGER</div>
+<div id="lbl-safe">🌊 SAFE!</div>
+
+<!-- Main -->
+<div id="main">
+  <div id="title-bar">
+    <div id="title">Guide the Turtle Home 🐢🌊</div>
+    <div id="title-right">
+      <button id="btn-settings" onclick="openSettings()" title="Settings">⚙️</button>
+      <div id="timer-box">
+        <button class="timer-btn" id="btn-start" onclick="toggleTimer()">▶ START</button>
+        <div id="timer-display">0:30</div>
+        <button class="timer-btn" id="btn-reset-timer" onclick="resetTimer()">↺ RESET</button>
+      </div>
+    </div>
+  </div>
+  <div id="tracks-area"></div>
+</div>
+
+<!-- Sentence bar -->
+<div id="sentence-bar">
+  <div class="sentence-item"><div class="sentence-dot sd-green"></div>🟢 My claim is ___.</div>
+  <div class="sentence-item"><div class="sentence-dot sd-blue"></div>🔵 For example, ___.</div>
+  <div class="sentence-item"><div class="sentence-dot sd-yellow"></div>🟡 This matters because ___.</div>
+</div>
+
+<button id="btn-reset-game" onclick="confirmReset()">🔄 Reset Game</button>
+
+<!-- Win / standings banner -->
+<div id="win-banner">
+  <div id="win-banner-inner" onclick="document.getElementById('win-banner').classList.remove('show')">
+    <h1 id="win-title"></h1>
+    <p id="win-sub"></p>
+  </div>
+</div>
+
+<!-- Speak flash -->
+<div id="speak-flash"><div id="speak-flash-inner">🎤 SPEAK NOW!</div></div>
+
+<!-- Settings overlay -->
+<div id="settings-overlay" onclick="outsideSettings(event)">
+  <div id="settings-panel">
+    <button id="settings-close" onclick="closeSettings()">✕</button>
+    <h2>⚙️ Game Settings</h2>
+
+    <div class="setting-group">
+      <label>Number of Teams</label>
+      <div class="setting-stepper">
+        <button class="step-btn" onclick="adjSetting('numTeams',-1)">−</button>
+        <div class="step-val" id="sv-numTeams">4</div>
+        <button class="step-btn" onclick="adjSetting('numTeams',1)">+</button>
+      </div>
+      <span class="setting-note">Min 2 · Max 6</span>
+    </div>
+
+    <hr class="setting-divider">
+
+    <div class="setting-group">
+      <label>Steps needed to reach ocean</label>
+      <div class="setting-stepper">
+        <button class="step-btn" onclick="adjSetting('stepsToWin',-1)">−</button>
+        <div class="step-val" id="sv-stepsToWin">3</div>
+        <button class="step-btn" onclick="adjSetting('stepsToWin',1)">+</button>
+      </div>
+      <span class="setting-note">Min 1 · Max 8 &nbsp;(track = steps × 2 + 1 positions)</span>
+    </div>
+
+    <hr class="setting-divider">
+
+    <div class="setting-group">
+      <label>Timer duration (seconds)</label>
+      <div class="setting-stepper">
+        <button class="step-btn" onclick="adjSetting('timerDur',-5)">−</button>
+        <div class="step-val" id="sv-timerDur">30</div>
+        <button class="step-btn" onclick="adjSetting('timerDur',5)">+</button>
+      </div>
+      <span class="setting-note">Min 5 · Max 120 · increments of 5</span>
+    </div>
+
+    <button id="settings-apply" onclick="applySettings()">✅ Apply &amp; Restart Game</button>
+  </div>
+</div>
+
+<!-- Confirm reset -->
+<div id="confirm-dialog">
+  <div id="confirm-inner">
+    <h2>Reset everything?</h2>
+    <div class="confirm-btns">
+      <button id="confirm-yes" onclick="doReset()">✅ Yes</button>
+      <button id="confirm-no"  onclick="cancelReset()">❌ No</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── TEAM PALETTE ──────────────────────────────────
+const ALL_TEAMS = [
+  { name:'CORAL', color:'#e8734a', emoji:'🪸' },
+  { name:'WAVE',  color:'#3a9bbf', emoji:'🌊' },
+  { name:'SHELL', color:'#c8a020', emoji:'🐚' },
+  { name:'REEF',  color:'#3a8a5a', emoji:'🌿' },
+  { name:'TIDE',  color:'#9b59b6', emoji:'🔮' },
+  { name:'SUN',   color:'#d4850a', emoji:'☀️' },
+];
+
+// ── GAME CONFIG ───────────────────────────────────
+let cfg = { numTeams:4, stepsToWin:3, timerDur:30 };
+// Settings panel draft (before Apply)
+let draft = { numTeams:4, stepsToWin:3, timerDur:30 };
+
+const BOUNDS = {
+  numTeams:   {min:2, max:6, step:1},
+  stepsToWin: {min:1, max:8, step:1},
+  timerDur:   {min:5, max:120, step:5},
+};
+
+// Derived
+let TEAMS = [], TOTAL_POS = 7, START_POS = 3, WIN_POS = 6;
+
+// ── GAME STATE ────────────────────────────────────
+let gPositions = [];
+let gFinishOrder = [];
+let gAllDone   = false;
+
+function computeDerived() {
+  TEAMS     = ALL_TEAMS.slice(0, cfg.numTeams);
+  TOTAL_POS = cfg.stepsToWin * 2 + 1;
+  START_POS = cfg.stepsToWin;
+  WIN_POS   = TOTAL_POS - 1;
+}
+
+function initState() {
+  computeDerived();
+  gPositions   = TEAMS.map(() => START_POS);
+  gFinishOrder  = [];
+  gAllDone      = false;
+}
+
+// ── SETTINGS ──────────────────────────────────────
+function openSettings() {
+  draft = { ...cfg };
+  document.getElementById('sv-numTeams').textContent   = draft.numTeams;
+  document.getElementById('sv-stepsToWin').textContent = draft.stepsToWin;
+  document.getElementById('sv-timerDur').textContent   = draft.timerDur;
+  document.getElementById('settings-overlay').classList.add('show');
+}
+function closeSettings() {
+  document.getElementById('settings-overlay').classList.remove('show');
+}
+function outsideSettings(e) {
+  if (e.target.id === 'settings-overlay') closeSettings();
+}
+function adjSetting(key, delta) {
+  const b = BOUNDS[key];
+  draft[key] = Math.min(b.max, Math.max(b.min, draft[key] + delta));
+  document.getElementById(`sv-${key}`).textContent = draft[key];
+}
+function applySettings() {
+  cfg = { ...draft };
+  closeSettings();
+  initState();
+  buildTracks();
+  resetTimer();
+  document.getElementById('win-banner').classList.remove('show');
+}
+
+// ── AUDIO ─────────────────────────────────────────
+const ACtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+function getACtx() { if (!audioCtx) audioCtx = new ACtx(); return audioCtx; }
+
+function playBoing() {
+  try {
+    const ctx=getACtx(), osc=ctx.createOscillator(), g=ctx.createGain();
+    osc.connect(g); g.connect(ctx.destination);
+    osc.type='sine';
+    osc.frequency.setValueAtTime(520,ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(300,ctx.currentTime+0.2);
+    g.gain.setValueAtTime(0.22,ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.28);
+    osc.start(); osc.stop(ctx.currentTime+0.28);
+  } catch(e){}
+}
+
+function playFinish(isFirst) {
+  try {
+    const ctx=getACtx();
+    const notes = isFirst ? [523,659,784,1046,1318] : [523,659,784];
+    notes.forEach((freq,i) => {
+      const osc=ctx.createOscillator(), g=ctx.createGain();
+      osc.connect(g); g.connect(ctx.destination);
+      osc.type='triangle'; osc.frequency.value=freq;
+      const t=ctx.currentTime+i*0.13;
+      g.gain.setValueAtTime(isFirst?0.3:0.18,t);
+      g.gain.exponentialRampToValueAtTime(0.001,t+0.4);
+      osc.start(t); osc.stop(t+0.4);
+    });
+  } catch(e){}
+}
+
+function playAlarm() {
+  try {
+    const ctx=getACtx();
+    [0,0.15,0.3].forEach(d => {
+      const osc=ctx.createOscillator(), g=ctx.createGain();
+      osc.connect(g); g.connect(ctx.destination);
+      osc.type='square'; osc.frequency.value=880;
+      const t=ctx.currentTime+d;
+      g.gain.setValueAtTime(0.18,t);
+      g.gain.exponentialRampToValueAtTime(0.001,t+0.12);
+      osc.start(t); osc.stop(t+0.12);
+    });
+  } catch(e){}
+}
+
+// ── BUILD TRACKS ──────────────────────────────────
+function buildTracks() {
+  const area = document.getElementById('tracks-area');
+  area.innerHTML = '';
+  TEAMS.forEach((team, ti) => {
+    const row = document.createElement('div');
+    row.className = 'track-row';
+    row.id = `track-${ti}`;
+    row.style.setProperty('--team-color', team.color);
+
+    // Label
+    const lbl = document.createElement('div');
+    lbl.className = 'team-label';
+    lbl.style.color = team.color;
+    lbl.innerHTML = `${team.emoji}<br>${team.name}`;
+    row.appendChild(lbl);
+
+    // Finish badge (hidden until team finishes)
+    const badge = document.createElement('div');
+    badge.className = 'finish-badge';
+    badge.id = `badge-${ti}`;
+    row.appendChild(badge);
+
+    // ◀ Back
+    const bBack = document.createElement('button');
+    bBack.className = 'arrow-btn btn-back';
+    bBack.id = `btn-back-${ti}`;
+    bBack.textContent = '◀';
+    bBack.onclick = () => moveTeam(ti, -1);
+    row.appendChild(bBack);
+
+    // Track
+    const tw = document.createElement('div');
+    tw.className = 'track-line-wrap';
+    tw.id = `tw-${ti}`;
+
+    const bgLine = document.createElement('div');
+    bgLine.className = 'track-bg-line';
+    tw.appendChild(bgLine);
+
+    // Dots
+    const dotsRow = document.createElement('div');
+    dotsRow.className = 'dots-row';
+    dotsRow.id = `dots-${ti}`;
+    for (let d = 0; d < TOTAL_POS; d++) {
+      const dot = document.createElement('div');
+      dot.className = 'pos-dot';
+      dot.id = `dot-${ti}-${d}`;
+      dot.style.borderColor = d === START_POS ? team.color : '#bbb';
+      dot.style.background  = d < START_POS ? team.color+'66' : 'transparent';
+      dotsRow.appendChild(dot);
+    }
+    tw.appendChild(dotsRow);
+
+    // 🐢 Kawaii SVG turtle in team colour
+    const turtleWrap = document.createElement('div');
+    turtleWrap.className = 'turtle-wrap';
+    turtleWrap.id = `turtle-${ti}`;
+    turtleWrap.innerHTML = kawaiiTurtle(team.color);
+    tw.appendChild(turtleWrap);
+
+    row.appendChild(tw);
+
+    // ▶ Fwd
+    const bFwd = document.createElement('button');
+    bFwd.className = 'arrow-btn btn-fwd';
+    bFwd.id = `btn-fwd-${ti}`;
+    bFwd.textContent = '▶';
+    bFwd.onclick = () => moveTeam(ti, 1);
+    row.appendChild(bFwd);
+
+    // Steps
+    const steps = document.createElement('div');
+    steps.className = 'steps-display';
+    steps.id = `steps-${ti}`;
+    steps.textContent = `0 / ${cfg.stepsToWin}`;
+    row.appendChild(steps);
+
+    area.appendChild(row);
+    requestAnimationFrame(() => placeTurtle(ti, false));
+  });
+}
+
+// ── TURTLE ────────────────────────────────────────
+function getTurtleLeft(ti) {
+  const wrap = document.getElementById(`tw-${ti}`);
+  const dotsRow = document.getElementById(`dots-${ti}`);
+  if (!wrap || !dotsRow) return 0;
+  const dots = dotsRow.querySelectorAll('.pos-dot');
+  const dot  = dots[gPositions[ti]];
+  if (!dot) return 0;
+  const wR = wrap.getBoundingClientRect();
+  const dR = dot.getBoundingClientRect();
+  return dR.left - wR.left + dR.width/2 - 27; // 27 = half of 54px SVG
+}
+
+// ── KAWAII TURTLE SVG ─────────────────────────────
+function kawaiiTurtle(color) {
+  // Derive shell highlight and dark shade from team colour
+  const toNum = c => parseInt(c.replace('#',''),16);
+  const shade = (c, amt) => {
+    const n=toNum(c), r=Math.min(255,Math.max(0,(n>>16)+amt)), g=Math.min(255,Math.max(0,((n>>8)&0xff)+amt)), b=Math.min(255,Math.max(0,(n&0xff)+amt));
+    return '#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('');
+  };
+  const light  = shade(color,  55);
+  const mid    = shade(color,  20);
+  const dark   = shade(color, -40);
+  const darker = shade(color, -65);
+
+  return `<svg class="turtle-svg-cute" viewBox="0 0 54 54" xmlns="http://www.w3.org/2000/svg">
+  <!-- soft ground shadow -->
+  <ellipse cx="27" cy="51" rx="13" ry="3" fill="#0001"/>
+
+  <!-- back left leg -->
+  <ellipse cx="10" cy="38" rx="7" ry="4.5" fill="${dark}" transform="rotate(-25 10 38)" rx="7"/>
+  <!-- back right leg -->
+  <ellipse cx="44" cy="38" rx="7" ry="4.5" fill="${dark}" transform="rotate(25 44 38)"/>
+  <!-- front left leg -->
+  <ellipse cx="9"  cy="25" rx="7" ry="4"   fill="${dark}" transform="rotate(30 9 25)"/>
+  <!-- front right leg -->
+  <ellipse cx="45" cy="25" rx="7" ry="4"   fill="${dark}" transform="rotate(-30 45 25)"/>
+
+  <!-- body base -->
+  <ellipse cx="27" cy="33" rx="17" ry="13" fill="${color}"/>
+
+  <!-- shell dome -->
+  <ellipse cx="27" cy="28" rx="15" ry="12" fill="${mid}"/>
+
+  <!-- shell highlight panels -->
+  <ellipse cx="27" cy="25" rx="8"  ry="6"   fill="${light}" opacity="0.55"/>
+  <!-- hex lines on shell -->
+  <line x1="19" y1="21" x2="27" y2="26" stroke="${darker}" stroke-width="1.2" opacity="0.35"/>
+  <line x1="35" y1="21" x2="27" y2="26" stroke="${darker}" stroke-width="1.2" opacity="0.35"/>
+  <line x1="15" y1="29" x2="27" y2="26" stroke="${darker}" stroke-width="1.2" opacity="0.35"/>
+  <line x1="39" y1="29" x2="27" y2="26" stroke="${darker}" stroke-width="1.2" opacity="0.35"/>
+  <line x1="19" y1="34" x2="27" y2="26" stroke="${darker}" stroke-width="1.2" opacity="0.35"/>
+  <line x1="35" y1="34" x2="27" y2="26" stroke="${darker}" stroke-width="1.2" opacity="0.35"/>
+  <!-- shell shine -->
+  <ellipse cx="22" cy="20" rx="4" ry="2.5" fill="white" opacity="0.3" transform="rotate(-20 22 20)"/>
+
+  <!-- neck -->
+  <ellipse cx="27" cy="19" rx="6" ry="5" fill="${color}"/>
+
+  <!-- head -->
+  <circle cx="27" cy="13" r="9" fill="${color}"/>
+  <!-- head top highlight -->
+  <ellipse cx="24" cy="9" rx="4" ry="2.5" fill="white" opacity="0.2" transform="rotate(-15 24 9)"/>
+
+  <!-- LEFT eye white -->
+  <circle cx="22.5" cy="11.5" r="3.4" fill="white"/>
+  <!-- RIGHT eye white -->
+  <circle cx="31.5" cy="11.5" r="3.4" fill="white"/>
+  <!-- LEFT pupil -->
+  <circle cx="23.2" cy="12"   r="2"   fill="#1a1a2e"/>
+  <!-- RIGHT pupil -->
+  <circle cx="32.2" cy="12"   r="2"   fill="#1a1a2e"/>
+  <!-- LEFT eye shine big -->
+  <circle cx="22.5" cy="10.8" r="1"   fill="white"/>
+  <!-- RIGHT eye shine big -->
+  <circle cx="31.5" cy="10.8" r="1"   fill="white"/>
+  <!-- LEFT eye shine small -->
+  <circle cx="24"   cy="12.8" r="0.45" fill="white"/>
+  <!-- RIGHT eye shine small -->
+  <circle cx="33"   cy="12.8" r="0.45" fill="white"/>
+
+  <!-- eyelashes LEFT (3 small curved lines on top) -->
+  <line x1="20.5" y1="8.8" x2="19.8" y2="7.2" stroke="${darker}" stroke-width="0.9" stroke-linecap="round"/>
+  <line x1="22.5" y1="8.2" x2="22.3" y2="6.5" stroke="${darker}" stroke-width="0.9" stroke-linecap="round"/>
+  <line x1="24.4" y1="8.6" x2="24.9" y2="7.0" stroke="${darker}" stroke-width="0.9" stroke-linecap="round"/>
+  <!-- eyelashes RIGHT -->
+  <line x1="29.6" y1="8.6" x2="29.1" y2="7.0" stroke="${darker}" stroke-width="0.9" stroke-linecap="round"/>
+  <line x1="31.5" y1="8.2" x2="31.7" y2="6.5" stroke="${darker}" stroke-width="0.9" stroke-linecap="round"/>
+  <line x1="33.5" y1="8.8" x2="34.2" y2="7.2" stroke="${darker}" stroke-width="0.9" stroke-linecap="round"/>
+
+  <!-- rosy blush cheeks -->
+  <ellipse cx="18.5" cy="15" rx="3.2" ry="2"   fill="#ff9999" opacity="0.45"/>
+  <ellipse cx="35.5" cy="15" rx="3.2" ry="2"   fill="#ff9999" opacity="0.45"/>
+
+  <!-- happy curved smile -->
+  <path d="M22.5,16.5 Q27,20.5 31.5,16.5" stroke="${darker}" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+  <!-- tiny tongue -->
+  <ellipse cx="27" cy="18.8" rx="2" ry="1.2" fill="#ff7ca0" opacity="0.75"/>
+
+  <!-- tiny star sparkle top-right of shell -->
+  <g transform="translate(38,14)" opacity="0.85">
+    <polygon points="0,-4 1,-1 4,0 1,1 0,4 -1,1 -4,0 -1,-1" fill="#ffe566" transform="scale(0.7)"/>
+  </g>
+  <!-- tiny star sparkle left of shell -->
+  <g transform="translate(14,18)" opacity="0.65">
+    <polygon points="0,-3 0.9,-0.9 3,0 0.9,0.9 0,3 -0.9,0.9 -3,0 -0.9,-0.9" fill="#ffe566" transform="scale(0.6)"/>
+  </g>
+</svg>`;
+}
+
+function placeTurtle(ti, animate) {
+  const tw = document.getElementById(`turtle-${ti}`);
+  if (!tw) return;
+  tw.style.left = getTurtleLeft(ti) + 'px';
+  if (animate) {
+    tw.classList.remove('hop');
+    void tw.offsetWidth;
+    tw.classList.add('hop');
+    tw.addEventListener('animationend', () => tw.classList.remove('hop'), {once:true});
+  }
+}
+
+function updateDots(ti) {
+  for (let d = 0; d < TOTAL_POS; d++) {
+    const dot = document.getElementById(`dot-${ti}-${d}`);
+    const pos = gPositions[ti];
+    dot.style.borderColor = d <= pos ? TEAMS[ti].color : '#bbb';
+    dot.style.background  = d < pos  ? TEAMS[ti].color+'88' : 'transparent';
+    dot.style.transform   = d === pos ? 'scale(1.35)' : 'scale(1)';
+  }
+}
+
+// ── MOVE ──────────────────────────────────────────
+function moveTeam(ti, dir) {
+  if (gAllDone) return;
+  if (gFinishOrder.includes(ti)) return; // already finished, locked
+
+  const newPos = gPositions[ti] + dir;
+  if (newPos < 0 || newPos >= TOTAL_POS) return;
+  gPositions[ti] = newPos;
+
+  updateDots(ti);
+  placeTurtle(ti, true);
+  playBoing();
+  if (dir > 0) spawnBurst(ti);
+
+  const stepsFromStart = Math.max(0, gPositions[ti] - START_POS);
+  document.getElementById(`steps-${ti}`).textContent = `${stepsFromStart} / ${cfg.stepsToWin}`;
+
+  if (newPos === WIN_POS) triggerFinish(ti);
+}
+
+// ── FINISH ────────────────────────────────────────
+const MEDALS = ['🥇','🥈','🥉','4️⃣','5️⃣','6️⃣'];
+
+function triggerFinish(ti) {
+  gFinishOrder.push(ti);
+  const place   = gFinishOrder.length;
+  const isFirst = place === 1;
+
+  // Lock this team's buttons
+  document.getElementById(`btn-back-${ti}`).disabled = true;
+  document.getElementById(`btn-fwd-${ti}`).disabled  = true;
+
+  // Turtle spin
+  const tw = document.getElementById(`turtle-${ti}`);
+  tw.classList.remove('hop');
+  void tw.offsetWidth;
+  tw.classList.add('win-spin');
+
+  // Row glow
+  const row = document.getElementById(`track-${ti}`);
+  if      (isFirst) row.classList.add('winner');
+  else if (place===2) row.classList.add('finished-2nd');
+  else if (place===3) row.classList.add('finished-3rd');
+  else                row.classList.add('finished-other');
+
+  // Finish badge
+  const badge = document.getElementById(`badge-${ti}`);
+  badge.textContent = MEDALS[place-1] || `#${place}`;
+  badge.style.display = 'inline-flex';
+
+  // Sound & confetti
+  setTimeout(() => playFinish(isFirst), 150);
+  spawnConfetti(TEAMS[ti].color, isFirst ? 80 : 30);
+
+  // Banner
+  if (isFirst) {
+    showBanner(
+      TEAMS[ti].color,
+      `🏆 TEAM ${TEAMS[ti].name} WINS! 🐢`,
+      '👆 Tap to dismiss — other teams can still finish!'
+    );
+  }
+
+  // All done?
+  if (gFinishOrder.length === TEAMS.length) {
+    gAllDone = true;
+    const standing = gFinishOrder
+      .map((idx,i) => `${MEDALS[i]} ${TEAMS[idx].name}`)
+      .join('  ');
+    setTimeout(() => showBanner('#3a5ea8', '🎉 Everyone finished!', standing), 900);
+  }
+}
+
+function showBanner(bg, title, sub) {
+  const banner = document.getElementById('win-banner');
+  const inner  = document.getElementById('win-banner-inner');
+  inner.style.background = bg;
+  document.getElementById('win-title').textContent = title;
+  document.getElementById('win-sub').textContent   = sub;
+  banner.classList.add('show');
+}
+
+function spawnBurst(ti) {
+  const turtleWrap = document.getElementById(`turtle-${ti}`);
+  const trackWrap  = document.getElementById(`tw-${ti}`);
+  if (!turtleWrap || !trackWrap) return;
+  const burst = document.createElement('div');
+  burst.className = 'sparkle-burst';
+  const tR = turtleWrap.getBoundingClientRect();
+  const wR = trackWrap.getBoundingClientRect();
+  burst.style.left = (tR.left-wR.left+tR.width/2)+'px';
+  burst.style.top  = (tR.top-wR.top+tR.height/2)+'px';
+  const colors=['#ffe066','#ff6eb4','#6ee7ff','#a0ff80',TEAMS[ti].color];
+  for(let i=0;i<8;i++){
+    const sp=document.createElement('span');
+    const a=(i/8)*Math.PI*2, dist=28+Math.random()*16;
+    sp.style.setProperty('--dx',Math.cos(a)*dist+'px');
+    sp.style.setProperty('--dy',Math.sin(a)*dist+'px');
+    sp.style.background=colors[i%colors.length];
+    sp.style.animationDelay=Math.random()*0.1+'s';
+    burst.appendChild(sp);
+  }
+  trackWrap.appendChild(burst);
+  setTimeout(()=>burst.remove(),600);
+}
+
+function spawnConfetti(color, count) {
+  const colors=[color,'#ffe066','#ff6eb4','#6ee7ff','#a0ff80','#fff'];
+  for(let i=0;i<count;i++){
+    setTimeout(()=>{
+      const c=document.createElement('div');
+      c.className='confetti-piece';
+      c.style.left=Math.random()*100+'vw';
+      c.style.top='-20px';
+      c.style.background=colors[Math.floor(Math.random()*colors.length)];
+      c.style.width=(6+Math.random()*8)+'px';
+      c.style.height=(6+Math.random()*8)+'px';
+      c.style.animationDuration=(2+Math.random()*2)+'s';
+      document.body.appendChild(c);
+      setTimeout(()=>c.remove(),4200);
+    },i*55);
+  }
+}
+
+// ── TIMER ─────────────────────────────────────────
+let timerSeconds = cfg.timerDur;
+let timerRunning = false;
+let timerInterval = null;
+
+function updateTimerDisplay() {
+  const el = document.getElementById('timer-display');
+  el.textContent = `0:${timerSeconds.toString().padStart(2,'0')}`;
+  el.classList.toggle('warning', timerSeconds<=5 && timerRunning);
+}
+
+function toggleTimer() {
+  if (timerRunning) {
+    clearInterval(timerInterval); timerRunning=false;
+    document.getElementById('btn-start').textContent='▶ START';
+  } else {
+    timerRunning=true;
+    document.getElementById('btn-start').textContent='⏸ PAUSE';
+    timerInterval=setInterval(()=>{
+      timerSeconds--;
+      updateTimerDisplay();
+      if(timerSeconds<=0){
+        clearInterval(timerInterval); timerRunning=false; timerSeconds=0;
+        updateTimerDisplay();
+        document.getElementById('btn-start').textContent='▶ START';
+        playAlarm(); showSpeakFlash();
+      }
+    },1000);
+  }
+}
+
+function resetTimer() {
+  clearInterval(timerInterval); timerRunning=false;
+  timerSeconds=cfg.timerDur;
+  updateTimerDisplay();
+  document.getElementById('btn-start').textContent='▶ START';
+}
+
+function showSpeakFlash() {
+  const f=document.getElementById('speak-flash');
+  f.classList.add('show');
+  setTimeout(()=>f.classList.remove('show'),2500);
+}
+
+// ── RESET ─────────────────────────────────────────
+function confirmReset() { document.getElementById('confirm-dialog').classList.add('show'); }
+function cancelReset()  { document.getElementById('confirm-dialog').classList.remove('show'); }
+function doReset() {
+  document.getElementById('confirm-dialog').classList.remove('show');
+  document.getElementById('win-banner').classList.remove('show');
+  initState();
+  buildTracks();
+  resetTimer();
+}
+
+// ── INIT ──────────────────────────────────────────
+initState();
+buildTracks();
+updateTimerDisplay();
+
+let resizeTO;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTO);
+  resizeTO=setTimeout(()=>{ TEAMS.forEach((_,ti)=>placeTurtle(ti,false)); },100);
+});
+</script>
+</body>
+</html>
